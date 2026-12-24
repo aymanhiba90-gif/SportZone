@@ -1,4 +1,5 @@
 
+
 const db = require("../database/db");
 
 const showOrders = (req, res) => {
@@ -7,12 +8,23 @@ const showOrders = (req, res) => {
         ORDER BY created_at DESC
     `).all();
 
+    const getItems = db.prepare(`
+        SELECT * FROM order_items
+        WHERE order_id = ?
+    `);
+
+    const ordersWithItems = orders.map(order => ({
+        ...order,
+        items: getItems.all(order.id)
+    }));
+
     res.render("orders", {
         title: "SportZone - Order History",
-        orders
+        orders: ordersWithItems
     });
 };
 
 module.exports = {
     showOrders
 };
+
