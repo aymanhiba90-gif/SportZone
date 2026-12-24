@@ -1,4 +1,248 @@
 
+<style>
+    .products-section {
+        max-width: 1450px;
+        margin: auto;
+        padding: 40px 5%;
+        font-family: Arial, sans-serif;
+        color: #111;
+    }
+
+    .products-header {
+        text-align: center;
+        margin-bottom: 45px;
+    }
+
+    .products-header h1 {
+        font-size: 34px;
+        font-weight: 900;
+        margin: 12px 0;
+    }
+
+    .products-header h3 {
+        color: #777;
+        font-weight: normal;
+    }
+
+    .products-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 25px;
+    }
+
+    .product-card {
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 18px;
+        background: white;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .product-gallery {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        background: #f5f5f5;
+        padding: 10px;
+        border-radius: 5px;
+        scroll-behavior: smooth;
+    }
+
+    .product-gallery img {
+        width: 100%;
+        min-width: 100%;
+        height: 230px;
+        object-fit: contain;
+    }
+
+    .product-brand {
+        color: #777;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        margin-top: 18px;
+    }
+
+    .product-card h2 {
+        font-size: 19px;
+        line-height: 1.4;
+    }
+
+    .product-availability {
+        color: #38834b;
+        font-size: 13px;
+    }
+
+    .product-description {
+        color: #666;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .product-options {
+        margin: 18px 0;
+    }
+
+    .product-options h4,
+    .product-features h4 {
+        font-size: 12px;
+        letter-spacing: 1px;
+        margin-bottom: 12px;
+    }
+
+    .variant-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .variant-choice,
+    .size-choice {
+        cursor: pointer;
+    }
+
+    .variant-choice input,
+    .size-choice input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .variant-choice span {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 13px;
+        border: 1px solid #ddd;
+        border-radius: 22px;
+        background: white;
+        color: #111;
+        font-size: 12px;
+        transition: 0.2s;
+    }
+
+    .variant-choice span img {
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+        border-radius: 50%;
+    }
+
+    .variant-choice:hover span,
+    .size-choice:hover span {
+        border-color: #111;
+    }
+
+    .variant-choice input:checked + span,
+    .size-choice input:checked + span {
+        background: #111;
+        color: white;
+        border-color: #111;
+    }
+
+    .variant-choice input:focus-visible + span,
+    .size-choice input:focus-visible + span {
+        outline: 2px solid #555;
+        outline-offset: 3px;
+    }
+
+    .size-options {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+    }
+
+    .size-choice span {
+        display: block;
+        padding: 10px 4px;
+        text-align: center;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 12px;
+        transition: 0.2s;
+    }
+
+    .product-features {
+        font-size: 12px;
+        color: #666;
+    }
+
+    .product-features li {
+        margin-bottom: 5px;
+    }
+
+    .product-pricing {
+        margin-top: auto;
+        padding-top: 15px;
+    }
+
+    .product-pricing h3 {
+        font-size: 21px;
+    }
+
+    .old-price {
+        color: #999;
+        text-decoration: line-through;
+        font-size: 13px;
+    }
+
+    .discount-label {
+        font-size: 11px;
+        font-weight: bold;
+        color: #b33;
+    }
+
+    .product-view-btn {
+        display: block;
+        width: 100%;
+        margin-top: 15px;
+        padding: 15px;
+        border: 1px solid #111;
+        border-radius: 25px;
+        background: #111;
+        color: white;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .product-view-btn:hover {
+        background: white;
+        color: #111;
+    }
+
+    .product-availability.unavailable {
+        color: #999;
+    }
+
+    @media (max-width: 500px) {
+        .products-section {
+            padding: 25px 4%;
+        }
+
+        .products-header h1 {
+            font-size: 26px;
+        }
+
+        .products-container {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<%
+    const cleanUrl = value => {
+        if (typeof value !== "string") return "";
+
+        const markdownMatch = value.match(/\]\((https?:\/\/[^)\s]+)\)/i);
+        const directMatch = value.match(/^https?:\/\/\S+/i);
+
+        return markdownMatch?.[1] || directMatch?.[0] || "";
+    };
+%>
+
 <section class="products-section">
 
     <div class="products-header">
@@ -23,108 +267,58 @@
             option.name?.toLowerCase() === "size"
         );
 
+        const colors = colorOption?.values?.filter(value => value.exists) || [];
+        const sizes = sizeOption?.values?.filter(value => value.exists) || [];
+
         const features = product.structured_attributes || {};
+
+        const productImages = (product.images || []).map(img => {
+            return cleanUrl(
+                typeof img === "string"
+                    ? img
+                    : img?.cleaned_url || img?.url
+            );
+        }).filter(Boolean);
     %>
 
-        <div class="product-card">
+        <article class="product-card">
 
-            <!-- PRODUCT IMAGES -->
-            <% if (product.images && product.images.length > 0) { %>
+            <% if (productImages.length > 0) { %>
                 <div class="product-gallery">
-                    <% product.images.forEach(img => { %>
+                    <% productImages.forEach((imageUrl, index) => { %>
                         <img
-                            src="<%= img.cleaned_url || img.url %>"
-                            alt="<%= img.alt_text || product.title %>"
+                            src="<%= imageUrl %>"
+                            alt="<%= product.title %>"
+                            class="product-gallery-image"
+                            data-original-image="<%= imageUrl %>"
+                            data-image-index="<%= index %>"
                         >
                     <% }); %>
                 </div>
             <% } %>
 
-            <!-- BRAND -->
-            <% if (product.brands && product.brands.length > 0) { %>
+            <% if (product.brands?.length > 0) { %>
                 <p class="product-brand">
                     <%= product.brands[0].name %>
                 </p>
             <% } %>
 
-            <!-- PRODUCT TITLE -->
             <h2><%= product.title %></h2>
 
-            <!-- AVAILABILITY -->
             <% if (offer?.availability) { %>
                 <p class="product-availability">
-                    <span><%= offer.availability %></span>
+                    <%= offer.availability %>
                 </p>
             <% } %>
 
-            <!-- CATEGORY -->
             <p><%= product.category?.title || "Sports Product" %></p>
 
-            <!-- DESCRIPTION -->
             <div class="product-description">
                 <p>
                     <%= product.description || "Discover this quality sports product." %>
                 </p>
             </div>
 
-            <!-- COLORS -->
-            <% if (colorOption?.values?.length > 0) { %>
-                <div class="product-options">
-                    <h4>Available Colors:</h4>
-
-                    <div class="variant-list">
-                        <% colorOption.values.forEach(color => { %>
-                            <% if (color.exists) { %>
-                                <span class="variant-option">
-                                    <% if (color.thumbnail_url) { %>
-                                        <img
-                                            src="<%= color.thumbnail_url %>"
-                                            alt="<%= color.label %>"
-                                            class="color-thumbnail"
-                                        >
-                                    <% } %>
-
-                                    <%= color.label %>
-                                </span>
-                            <% } %>
-                        <% }); %>
-                    </div>
-                </div>
-            <% } %>
-
-            <!-- SIZES -->
-            <% if (sizeOption?.values?.length > 0) { %>
-                <div class="product-options">
-                    <h4>Available Sizes:</h4>
-
-                    <div class="variant-list">
-                        <% sizeOption.values.forEach(size => { %>
-                            <% if (size.exists) { %>
-                                <span class="variant-option">
-                                    <%= size.label %>
-                                </span>
-                            <% } %>
-                        <% }); %>
-                    </div>
-                </div>
-            <% } %>
-
-            <!-- PRODUCT FEATURES -->
-            <% if (Object.keys(features).length > 0) { %>
-                <div class="product-features">
-                    <h4>Product Features:</h4>
-
-                    <ul>
-                        <% Object.entries(features).slice(0, 5).forEach(([key, values]) => { %>
-                            <% values.forEach(value => { %>
-                                <li><%= value %></li>
-                            <% }); %>
-                        <% }); %>
-                    </ul>
-                </div>
-            <% } %>
-
-            <!-- PRICE -->
             <% if (price) { %>
                 <div class="product-pricing">
                     <h3>
@@ -136,48 +330,179 @@
                         price.compare_at_price &&
                         Number(price.compare_at_price) > Number(price.price)
                     ) { %>
-
                         <p class="old-price">
                             Was: <%= price.currency %>
                             <%= Number(price.compare_at_price).toFixed(2) %>
                         </p>
-
                         <span class="discount-label">SPECIAL PRICE</span>
                     <% } %>
                 </div>
             <% } %>
 
-            <!-- ADD TO CART -->
             <% if (product.id && price && typeof price.price === "number") { %>
-                <form action="/cart/add" method="POST">
+
+                <form action="/cart/add" method="POST" class="category-product-form">
+
                     <input
                         type="hidden"
                         name="productId"
                         value="<%= product.id %>"
                     >
 
-                    <button
-                        type="submit"
-                        class="product-view-btn"
+                    <!-- IMPORTANT: This sends the selected color image to the cart -->
+                    <input
+                        type="hidden"
+                        name="colorImage"
+                        class="selected-color-image"
+                        value=""
                     >
+
+                    <% if (colors.length > 0) { %>
+                        <div class="product-options">
+                            <h4>SELECT COLOR</h4>
+
+                            <div class="variant-list">
+                                <% colors.forEach(color => {
+                                    const colorImage = cleanUrl(color.image_url) ||
+                                        cleanUrl(color.image?.cleaned_url) ||
+                                        cleanUrl(color.image?.url) ||
+                                        cleanUrl(color.product_image) ||
+                                        cleanUrl(color.imageUrl) ||
+                                        cleanUrl(color.thumbnail_url);
+                                %>
+
+                                    <label class="variant-choice">
+                                        <input
+                                            type="radio"
+                                            name="color"
+                                            value="<%= color.label %>"
+                                            data-color-image="<%= colorImage %>"
+                                            required
+                                        >
+
+                                        <span>
+                                            <% if (color.thumbnail_url) { %>
+                                                <img
+                                                    src="<%= cleanUrl(color.thumbnail_url) %>"
+                                                    alt=""
+                                                >
+                                            <% } %>
+
+                                            <%= color.label %>
+                                        </span>
+                                    </label>
+
+                                <% }); %>
+                            </div>
+                        </div>
+                    <% } %>
+
+                    <% if (sizes.length > 0) { %>
+                        <div class="product-options">
+                            <h4>SELECT SIZE</h4>
+
+                            <div class="size-options">
+                                <% sizes.forEach(size => { %>
+                                    <label class="size-choice">
+                                        <input
+                                            type="radio"
+                                            name="size"
+                                            value="<%= size.label %>"
+                                            required
+                                        >
+                                        <span><%= size.label %></span>
+                                    </label>
+                                <% }); %>
+                            </div>
+                        </div>
+                    <% } %>
+
+                    <button type="submit" class="product-view-btn">
                         ADD TO CART →
                     </button>
+
                 </form>
+
             <% } else { %>
-                <p class="product-availability">
+
+                <p class="product-availability unavailable">
                     Currently unavailable
                 </p>
+
             <% } %>
 
-        </div>
+            <% if (Object.keys(features).length > 0) { %>
+                <div class="product-features">
+                    <h4>PRODUCT FEATURES</h4>
+                    <ul>
+                        <% Object.entries(features).slice(0, 5).forEach(([key, values]) => { %>
+                            <% (Array.isArray(values) ? values : [values]).forEach(value => { %>
+                                <li><%= value %></li>
+                            <% }); %>
+                        <% }); %>
+                    </ul>
+                </div>
+            <% } %>
+
+        </article>
 
     <% }); %>
 
     </div>
 </section>
 
-       
-     
+<script>
+document.querySelectorAll(".category-product-form").forEach(form => {
 
+    const card = form.closest(".product-card");
+    const colorInputs = form.querySelectorAll('input[name="color"]');
+    const hiddenImage = form.querySelector(".selected-color-image");
 
+    const gallery = card.querySelector(".product-gallery");
+    const firstImage = card.querySelector(".product-gallery-image");
 
+    const originalImage = firstImage
+        ? firstImage.dataset.originalImage
+        : "";
+
+    colorInputs.forEach(input => {
+
+        input.addEventListener("change", function() {
+
+            const selectedImage = this.dataset.colorImage || "";
+
+            // Save the selected image in the form.
+            // This value will be sent to cartController.js.
+            hiddenImage.value = selectedImage;
+
+            // Change the visible product image.
+            if (selectedImage && firstImage) {
+                firstImage.src = selectedImage;
+
+                if (gallery) {
+                    gallery.scrollTo({
+                        left: 0,
+                        behavior: "smooth"
+                    });
+                }
+            } else if (firstImage && originalImage) {
+                firstImage.src = originalImage;
+            }
+
+            console.log("Selected color:", this.value);
+            console.log("Selected color image:", hiddenImage.value);
+        });
+
+    });
+
+    // Make sure the selected image is sent when the form is submitted.
+    form.addEventListener("submit", function() {
+        const selectedColor = form.querySelector('input[name="color"]:checked');
+
+        if (selectedColor) {
+            hiddenImage.value = selectedColor.dataset.colorImage || "";
+        }
+    });
+
+});
+</script>

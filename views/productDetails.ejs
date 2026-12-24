@@ -3,18 +3,22 @@
     const offer = product.offers?.[0];
     const price = offer?.price;
 
-    const images = (product.images || []).map(img => {
-        const candidate = typeof img === "string"
-            ? img
-            : img?.cleaned_url || img?.url;
+    const cleanUrl = value => {
+        if (typeof value !== "string") return "";
 
-        if (typeof candidate !== "string") return null;
+        const markdown = value.match(/\]\((https?:\/\/[^)\s]+)\)/i);
+        const direct = value.match(/^https?:\/\/\S+/i);
 
-        const markdownMatch = candidate.match(/\]\((https?:\/\/[^)\s]+)\)/i);
-        const directMatch = candidate.match(/^https?:\/\/\S+/i);
+        return markdown?.[1] || direct?.[0] || "";
+    };
 
-        return markdownMatch?.[1] || directMatch?.[0] || null;
-    }).filter(Boolean);
+    const images = (product.images || []).map(img =>
+        cleanUrl(
+            typeof img === "string"
+                ? img
+                : img?.cleaned_url || img?.url
+        )
+    ).filter(Boolean);
 
     const options = product.variants?.options || [];
 
@@ -28,368 +32,365 @@
 
     const colors = colorOption?.values?.filter(value => value.exists) || [];
     const sizes = sizeOption?.values?.filter(value => value.exists) || [];
+
+    const getColorImage = color => {
+        const candidates = [
+            color.image_url,
+            color.image?.cleaned_url,
+            color.image?.url,
+            color.product_image,
+            color.imageUrl,
+            color.thumbnail_url
+        ];
+
+        for (const candidate of candidates) {
+            const url = cleanUrl(candidate);
+            if (url) return url;
+        }
+
+        return "";
+    };
 %>
 
 <style>
-    .product-details-page {
-        max-width: 1450px;
-        margin: 0 auto;
-        padding: 35px 5%;
-        color: #111;
-        font-family: Arial, sans-serif;
-    }
+.product-details-page {
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 35px 5%;
+    color: #111;
+    font-family: Arial, sans-serif;
+}
 
-    .back-to-shop {
-        display: inline-block;
-        margin-bottom: 30px;
-        color: #555;
-        text-decoration: none;
-        font-size: 12px;
-        font-weight: bold;
-        letter-spacing: 1px;
-    }
+.back-to-shop {
+    display: inline-block;
+    margin-bottom: 30px;
+    color: #555;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
 
-    .back-to-shop:hover {
-        color: #000;
-    }
+.back-to-shop:hover { color: #000; }
 
+.product-details-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.8fr);
+    gap: 65px;
+    align-items: start;
+}
+
+.product-gallery {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0;
+}
+
+.product-large-image {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100% !important;
+    height: 620px;
+    background: #f5f5f5;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.product-large-image #mainProductImage {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    object-position: center;
+    transform: scale(1.25);
+    transition: transform 0.3s ease;
+    cursor: zoom-in;
+}
+
+.product-large-image #mainProductImage:hover {
+    transform: scale(1.3);
+}
+
+.image-zoom-button {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: white;
+    font-size: 22px;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.product-no-image {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 3px;
+}
+
+.product-thumbnails {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 2px 12px;
+}
+
+.product-thumbnail {
+    display: flex !important;
+    flex: 0 0 85px !important;
+    align-items: center;
+    justify-content: center;
+    width: 85px !important;
+    height: 85px !important;
+    min-width: 85px;
+    padding: 5px !important;
+    border: 1px solid #ddd;
+    background: #f5f5f5 !important;
+    cursor: pointer;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.product-thumbnail:hover { border-color: #777; }
+
+.product-thumbnail.active {
+    border: 2px solid #111 !important;
+}
+
+.product-thumbnails .product-thumbnail img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    background: #f5f5f5;
+    transform: scale(1.2);
+}
+
+.product-details-info { padding-top: 10px; }
+
+.product-brand {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #777;
+    text-transform: uppercase;
+}
+
+.product-details-info h1 {
+    font-size: 34px;
+    line-height: 1.2;
+    margin: 12px 0;
+    font-weight: 800;
+}
+
+.product-description {
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    margin: 20px 0;
+}
+
+.product-detail-price {
+    font-size: 23px;
+    font-weight: bold;
+    margin: 25px 0;
+}
+
+.detail-option-group { margin: 30px 0; }
+
+.detail-option-group h3 {
+    font-size: 13px;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+}
+
+.color-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.color-choice { cursor: pointer; }
+
+.color-choice input,
+.size-choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.color-choice span {
+    display: inline-block;
+    padding: 12px 20px;
+    border: 1px solid #ddd;
+    border-radius: 25px;
+    background: white;
+    color: #111;
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+.color-choice:hover span { border-color: #111; }
+
+.color-choice input:checked + span {
+    background: #111;
+    color: white;
+    border-color: #111;
+}
+
+.color-choice input:focus-visible + span,
+.size-choice input:focus-visible + span {
+    outline: 2px solid #555;
+    outline-offset: 3px;
+}
+
+.size-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+}
+
+.size-choice { cursor: pointer; }
+
+.size-choice span {
+    display: block;
+    padding: 14px 5px;
+    text-align: center;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+.size-choice:hover span { border-color: #111; }
+
+.size-choice input:checked + span {
+    background: #111;
+    color: white;
+    border-color: #111;
+}
+
+.product-add-button {
+    width: 100%;
+    padding: 19px;
+    margin-top: 20px;
+    background: #111;
+    color: white;
+    border: 1px solid #111;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.product-add-button:hover {
+    background: white;
+    color: #111;
+}
+
+.product-add-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.product-image-viewer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0,0,0,0.95);
+    align-items: center;
+    justify-content: center;
+}
+
+.product-image-viewer.active { display: flex; }
+
+.product-image-viewer img {
+    max-width: 80%;
+    max-height: 80vh;
+    object-fit: contain;
+}
+
+.viewer-close,
+.viewer-arrow {
+    position: absolute;
+    border: none;
+    color: white;
+    background: transparent;
+    cursor: pointer;
+}
+
+.viewer-close {
+    top: 20px;
+    right: 30px;
+    font-size: 42px;
+}
+
+.viewer-arrow {
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 55px;
+    padding: 15px;
+}
+
+.viewer-prev { left: 20px; }
+.viewer-next { right: 20px; }
+
+.viewer-counter {
+    position: absolute;
+    bottom: 20px;
+    color: white;
+    font-size: 14px;
+}
+
+@media (max-width: 850px) {
     .product-details-layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.8fr);
-        gap: 65px;
-        align-items: start;
-    }
-
-    /* MAIN PRODUCT IMAGE */
-
-    .product-gallery {
-        display: block !important;
-        width: 100% !important;
-        min-width: 0;
+        grid-template-columns: 1fr;
+        gap: 35px;
     }
 
     .product-large-image {
-        position: relative;
-        display: flex !important;
-        align-items: center;
-        justify-content: center;
-        width: 100% !important;
-        height: 620px;
-        background: #f5f5f5;
-        border-radius: 5px;
-        overflow: hidden;
+        height: auto;
+        aspect-ratio: 1 / 1;
     }
 
-    .product-large-image #mainProductImage {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-        max-width: none !important;
-        max-height: none !important;
-        object-fit: contain !important;
-        object-position: center;
-        transform: scale(1.25);
-        transition: transform 0.3s ease;
-        cursor: zoom-in;
-    }
+    .product-details-info h1 { font-size: 27px; }
+}
 
-    .product-large-image #mainProductImage:hover {
-        transform: scale(1.3);
-    }
-
-    .image-zoom-button {
-        position: absolute;
-        right: 18px;
-        bottom: 18px;
-        width: 42px;
-        height: 42px;
-        border: none;
-        border-radius: 50%;
-        background: white;
-        font-size: 22px;
-        cursor: pointer;
-        z-index: 2;
-    }
-
-    .product-no-image {
-        font-size: 28px;
-        font-weight: 900;
-        letter-spacing: 3px;
-    }
-
-    /* PRODUCT THUMBNAILS */
-
-    .product-thumbnails {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        margin-top: 16px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        padding: 4px 2px 12px;
-    }
+@media (max-width: 480px) {
+    .product-details-page { padding: 20px 4%; }
 
     .product-thumbnail {
-        display: flex !important;
-        flex: 0 0 85px !important;
-        align-items: center;
-        justify-content: center;
-        width: 85px !important;
-        height: 85px !important;
-        min-width: 85px;
-        padding: 5px !important;
-        border: 1px solid #ddd;
-        background: #f5f5f5 !important;
-        cursor: pointer;
-        border-radius: 4px;
-        overflow: hidden;
+        flex-basis: 65px !important;
+        width: 65px !important;
+        height: 65px !important;
+        min-width: 65px;
     }
 
-    .product-thumbnail:hover {
-        border-color: #777;
-    }
+    .size-grid { grid-template-columns: repeat(3, 1fr); }
 
-    .product-thumbnail.active {
-        border: 2px solid #111 !important;
-    }
-
-    .product-thumbnails .product-thumbnail img {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-        max-width: 100% !important;
-        max-height: 100% !important;
-        object-fit: contain !important;
-        object-position: center !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        background: #f5f5f5;
-        transform: scale(1.2);
-    }
-
-    /* PRODUCT INFORMATION */
-
-    .product-details-info {
-        padding-top: 10px;
-    }
-
-    .product-brand {
-        font-size: 12px;
-        font-weight: bold;
-        letter-spacing: 2px;
-        color: #777;
-        text-transform: uppercase;
-    }
-
-    .product-details-info h1 {
-        font-size: 34px;
-        line-height: 1.2;
-        margin: 12px 0;
-        font-weight: 800;
-    }
-
-    .product-description {
-        color: #666;
-        font-size: 14px;
-        line-height: 1.8;
-        margin: 20px 0;
-    }
-
-    .product-detail-price {
-        font-size: 23px;
-        font-weight: bold;
-        margin: 25px 0;
-    }
-
-    /* COLOR AND SIZE SELECTORS */
-
-    .detail-option-group {
-        margin: 30px 0;
-    }
-
-    .detail-option-group h3 {
-        font-size: 13px;
-        letter-spacing: 1px;
-        margin-bottom: 14px;
-    }
-
-    .detail-option-group select {
-        width: 100%;
-        padding: 15px;
-        border: 1px solid #ccc;
-        background: white;
-        font-size: 14px;
-        border-radius: 3px;
-    }
-
-    .size-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 9px;
-    }
-
-    .size-choice {
-        cursor: pointer;
-    }
-
-    .size-choice input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .size-choice span {
-        display: block;
-        padding: 14px 5px;
-        text-align: center;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-        font-size: 13px;
-        transition: 0.2s;
-    }
-
-    .size-choice:hover span {
-        border-color: #111;
-    }
-
-    .size-choice input:checked + span {
-        background: #111;
-        color: white;
-        border-color: #111;
-    }
-
-    .size-choice input:focus-visible + span {
-        outline: 2px solid #555;
-        outline-offset: 3px;
-    }
-
-    /* ADD TO CART */
-
-    .product-add-button {
-        width: 100%;
-        padding: 19px;
-        margin-top: 20px;
-        background: #111;
-        color: white;
-        border: 1px solid #111;
-        border-radius: 30px;
-        font-size: 14px;
-        font-weight: bold;
-        letter-spacing: 1px;
-        cursor: pointer;
-        transition: 0.3s;
-    }
-
-    .product-add-button:hover {
-        background: white;
-        color: #111;
-    }
-
-    .product-add-button:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    /* FULLSCREEN IMAGE VIEWER */
-
-    .product-image-viewer {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        background: rgba(0, 0, 0, 0.95);
-        align-items: center;
-        justify-content: center;
-    }
-
-    .product-image-viewer.active {
-        display: flex;
-    }
-
-    .product-image-viewer img {
-        max-width: 80%;
-        max-height: 80vh;
-        object-fit: contain;
-    }
-
-    .viewer-close,
-    .viewer-arrow {
-        position: absolute;
-        border: none;
-        color: white;
-        background: transparent;
-        cursor: pointer;
-    }
-
-    .viewer-close {
-        top: 20px;
-        right: 30px;
-        font-size: 42px;
-    }
-
-    .viewer-arrow {
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 55px;
-        padding: 15px;
-    }
-
-    .viewer-prev {
-        left: 20px;
-    }
-
-    .viewer-next {
-        right: 20px;
-    }
-
-    .viewer-counter {
-        position: absolute;
-        bottom: 20px;
-        color: white;
-        font-size: 14px;
-    }
-
-    /* RESPONSIVE DESIGN */
-
-    @media (max-width: 850px) {
-        .product-details-layout {
-            grid-template-columns: 1fr;
-            gap: 35px;
-        }
-
-        .product-large-image {
-            height: auto;
-            aspect-ratio: 1 / 1;
-        }
-
-        .product-details-info h1 {
-            font-size: 27px;
-        }
-    }
-
-    @media (max-width: 480px) {
-        .product-details-page {
-            padding: 20px 4%;
-        }
-
-        .product-thumbnail {
-            flex-basis: 65px !important;
-            width: 65px !important;
-            height: 65px !important;
-            min-width: 65px;
-        }
-
-        .size-grid {
-            grid-template-columns: repeat(3, 1fr);
-        }
-
-        .product-image-viewer img {
-            max-width: 90%;
-        }
-    }
+    .product-image-viewer img { max-width: 90%; }
+}
 </style>
 
 <section class="product-details-page">
@@ -489,23 +490,40 @@
                     value="<%= product.id %>"
                 >
 
+                <input
+                    type="hidden"
+                    name="colorImage"
+                    id="selectedColorImage"
+                    value=""
+                >
+
                 <% if (colors.length > 0) { %>
 
                     <div class="detail-option-group">
-
                         <h3>SELECT COLOR</h3>
 
-                        <select name="color" required>
-                            <option value="">Choose a color</option>
+                        <div class="color-grid">
 
-                            <% colors.forEach(color => { %>
-                                <option value="<%= color.label %>">
-                                    <%= color.label %>
-                                </option>
+                            <% colors.forEach((color, index) => { %>
+
+                                <label class="color-choice">
+
+                                    <input
+                                        type="radio"
+                                        name="color"
+                                        value="<%= color.label %>"
+                                        data-image="<%= getColorImage(color) %>"
+                                        <%= index === 0 ? "checked" : "" %>
+                                        required
+                                    >
+
+                                    <span><%= color.label %></span>
+
+                                </label>
+
                             <% }); %>
 
-                        </select>
-
+                        </div>
                     </div>
 
                 <% } %>
@@ -513,12 +531,11 @@
                 <% if (sizes.length > 0) { %>
 
                     <div class="detail-option-group">
-
                         <h3>SELECT SIZE</h3>
 
                         <div class="size-grid">
 
-                            <% sizes.forEach(size => { %>
+                            <% sizes.forEach((size, index) => { %>
 
                                 <label class="size-choice">
 
@@ -526,6 +543,7 @@
                                         type="radio"
                                         name="size"
                                         value="<%= size.label %>"
+                                        <%= index === 0 ? "checked" : "" %>
                                         required
                                     >
 
@@ -536,7 +554,6 @@
                             <% }); %>
 
                         </div>
-
                     </div>
 
                 <% } %>
@@ -559,32 +576,20 @@
 
 <div id="productImageViewer" class="product-image-viewer">
 
-    <button
-        type="button"
-        class="viewer-close"
-        onclick="closeImageViewer()"
-        aria-label="Close image viewer"
-    >
+    <button type="button" class="viewer-close"
+        onclick="closeImageViewer()" aria-label="Close image viewer">
         ×
     </button>
 
-    <button
-        type="button"
-        class="viewer-arrow viewer-prev"
-        onclick="changeViewerImage(-1)"
-        aria-label="Previous image"
-    >
+    <button type="button" class="viewer-arrow viewer-prev"
+        onclick="changeViewerImage(-1)" aria-label="Previous image">
         ‹
     </button>
 
     <img id="viewerImage" src="" alt="Enlarged product image">
 
-    <button
-        type="button"
-        class="viewer-arrow viewer-next"
-        onclick="changeViewerImage(1)"
-        aria-label="Next image"
-    >
+    <button type="button" class="viewer-arrow viewer-next"
+        onclick="changeViewerImage(1)" aria-label="Next image">
         ›
     </button>
 
@@ -596,6 +601,9 @@
     const productImages = <%- JSON.stringify(images).replace(/</g, "\\u003c") %>;
 
     let currentImageIndex = 0;
+
+    const colorImageInput =
+        document.getElementById("selectedColorImage");
 
     function changeProductImage(index) {
         currentImageIndex = index;
@@ -615,7 +623,7 @@
         if (productImages.length === 0) return;
 
         document.getElementById("viewerImage").src =
-            productImages[currentImageIndex];
+            document.getElementById("mainProductImage").src;
 
         document.getElementById("viewerCounter").textContent =
             (currentImageIndex + 1) + " / " + productImages.length;
@@ -647,6 +655,69 @@
         });
     }
 
+    function selectColor(input, preferredImage = "") {
+        const selectedImage = preferredImage || input.dataset.image || "";
+
+        colorImageInput.value = selectedImage;
+
+        if (selectedImage) {
+            const mainImage = document.getElementById("mainProductImage");
+
+            if (mainImage) {
+                mainImage.src = selectedImage;
+            }
+
+            const viewer = document.getElementById("viewerImage");
+
+            if (viewer) {
+                viewer.src = selectedImage;
+            }
+        }
+    }
+
+    // When the user changes color manually.
+    document.querySelectorAll('input[name="color"]').forEach(input => {
+        input.addEventListener("change", function() {
+            selectColor(this);
+        });
+    });
+
+    // Read the color and size selected on the previous category page.
+    const params = new URLSearchParams(window.location.search);
+
+    const requestedColor = params.get("color");
+    const requestedSize = params.get("size");
+    const requestedImage = params.get("colorImage");
+
+    if (requestedColor) {
+        const matchingColor = [...document.querySelectorAll(
+            'input[name="color"]'
+        )].find(input => input.value === requestedColor);
+
+        if (matchingColor) {
+            matchingColor.checked = true;
+            selectColor(matchingColor, requestedImage || "");
+        }
+    } else {
+        const firstColor = document.querySelector(
+            'input[name="color"]:checked'
+        );
+
+        if (firstColor) {
+            selectColor(firstColor);
+        }
+    }
+
+    if (requestedSize) {
+        const matchingSize = [...document.querySelectorAll(
+            'input[name="size"]'
+        )].find(input => input.value === requestedSize);
+
+        if (matchingSize) {
+            matchingSize.checked = true;
+        }
+    }
+
     document.addEventListener("keydown", function(event) {
         const viewer = document.getElementById("productImageViewer");
 
@@ -661,7 +732,3 @@
         if (event.target === this) closeImageViewer();
     });
 </script>
-
-
-
-

@@ -53,6 +53,11 @@ const addToCart = (req, res) => {
     const color = req.body.color || "";
     const size = req.body.size || "";
 
+    const requestedColorImage =
+        typeof req.body.colorImage === "string"
+            ? req.body.colorImage.trim()
+            : "";
+
     let product;
 
     if (productId) {
@@ -68,9 +73,18 @@ const addToCart = (req, res) => {
             }
 
             const firstImage = channel3Product.images?.[0];
-            const image = typeof firstImage === "string"
+
+            const defaultImage = typeof firstImage === "string"
                 ? firstImage
                 : firstImage?.cleaned_url || firstImage?.url || "";
+
+            // Accept normal web URLs and relative image paths.
+            const isValidImagePath =
+                /^(https?:\/\/|\/\/|\/)/i.test(requestedColorImage);
+
+            const selectedImage = isValidImagePath
+                ? requestedColorImage
+                : "";
 
             product = {
                 id: channel3Product.id,
@@ -79,13 +93,28 @@ const addToCart = (req, res) => {
                 price: priceInfo.price,
                 currency: priceInfo.currency || "USD",
                 description: channel3Product.description || "",
-                image,
+                image: selectedImage || defaultImage,
+                color,
+                size
+            };
+
+            console.log("PRODUCT ADDED:", product.name);
+            console.log("SELECTED COLOR:", color);
+            console.log("SELECTED IMAGE:", selectedImage);
+            console.log("IMAGE SAVED:", product.image);
+        }
+    } else {
+        const staticProduct = products.find(
+            p => p.name === productName
+        );
+
+        if (staticProduct) {
+            product = {
+                ...staticProduct,
                 color,
                 size
             };
         }
-    } else {
-        product = products.find(p => p.name === productName);
     }
 
     if (!product) {
@@ -108,6 +137,7 @@ const addToCart = (req, res) => {
 
     if (existingProduct) {
         existingProduct.quantity++;
+        existingProduct.image = product.image;
     } else {
         req.session.cart.push({
             ...product,
@@ -121,11 +151,17 @@ const addToCart = (req, res) => {
 const removeFromCart = (req, res) => {
     const productName = req.body.productName;
     const productId = req.body.productId;
+    const color = req.body.color || "";
+    const size = req.body.size || "";
 
     req.session.cart = (req.session.cart || []).filter(item =>
-        productId
-            ? String(item.id) !== String(productId)
-            : item.name !== productName
+        !(
+            (productId
+                ? String(item.id) === String(productId)
+                : item.name === productName) &&
+            (item.color || "") === color &&
+            (item.size || "") === size
+        )
     );
 
     res.redirect("/cart");
@@ -134,11 +170,15 @@ const removeFromCart = (req, res) => {
 const increaseQuantity = (req, res) => {
     const productName = req.body.productName;
     const productId = req.body.productId;
+    const color = req.body.color || "";
+    const size = req.body.size || "";
 
     const item = (req.session.cart || []).find(item =>
-        productId
+        (productId
             ? String(item.id) === String(productId)
-            : item.name === productName
+            : item.name === productName) &&
+        (item.color || "") === color &&
+        (item.size || "") === size
     );
 
     if (item) item.quantity++;
@@ -149,11 +189,15 @@ const increaseQuantity = (req, res) => {
 const decreaseQuantity = (req, res) => {
     const productName = req.body.productName;
     const productId = req.body.productId;
+    const color = req.body.color || "";
+    const size = req.body.size || "";
 
     const item = (req.session.cart || []).find(item =>
-        productId
+        (productId
             ? String(item.id) === String(productId)
-            : item.name === productName
+            : item.name === productName) &&
+        (item.color || "") === color &&
+        (item.size || "") === size
     );
 
     if (item) {
@@ -161,9 +205,13 @@ const decreaseQuantity = (req, res) => {
 
         if (item.quantity <= 0) {
             req.session.cart = req.session.cart.filter(cartItem =>
-                productId
-                    ? String(cartItem.id) !== String(productId)
-                    : cartItem.name !== productName
+                !(
+                    (productId
+                        ? String(cartItem.id) === String(productId)
+                        : cartItem.name === productName) &&
+                    (cartItem.color || "") === color &&
+                    (cartItem.size || "") === size
+                )
             );
         }
     }
@@ -178,4 +226,3 @@ module.exports = {
     increaseQuantity,
     decreaseQuantity
 };
-

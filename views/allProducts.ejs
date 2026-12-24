@@ -10,15 +10,12 @@
     </div>
 
     <% categories.forEach(category => { %>
-
         <div class="category-section">
 
             <div class="category-heading">
                 <div>
                     <p class="category-eyebrow">EXPLORE THE COLLECTION</p>
-                    <h2 class="category-title">
-                        <%= category.name.toUpperCase() %>
-                    </h2>
+                    <h2 class="category-title"><%= category.name.toUpperCase() %></h2>
                 </div>
                 <span class="category-count">
                     <%= category.products.length %> PRODUCTS
@@ -40,26 +37,22 @@
                         option.name?.toLowerCase() === "size"
                     );
 
-                    const imageUrl = product.images?.map(img => {
-                        const candidate = typeof img === "string"
+                    const cleanUrl = value => {
+                        if (typeof value !== "string") return "";
+
+                        const markdown = value.match(/\]\((https?:\/\/[^)\s]+)\)/i);
+                        const direct = value.match(/^https?:\/\/\S+/i);
+
+                        return markdown?.[1] || direct?.[0] || "";
+                    };
+
+                    const imageUrl = (product.images || [])
+                        .map(img => cleanUrl(typeof img === "string"
                             ? img
-                            : img?.cleaned_url || img?.url;
+                            : img?.cleaned_url || img?.url))
+                        .find(Boolean) || "";
 
-                        if (typeof candidate !== "string") {
-                            return null;
-                        }
-
-                        const markdownMatch = candidate.match(
-                            /\]\((https?:\/\/[^)\s]+)\)/i
-                        );
-
-                        const directMatch = candidate.match(
-                            /^https?:\/\/\S+/i
-                        );
-
-                        return markdownMatch?.[1] || directMatch?.[0] || null;
-
-                    }).find(Boolean);
+                    const productUrl = `/api/channel3/product/${encodeURIComponent(product.id)}`;
                 %>
 
                     <article class="product-card">
@@ -83,7 +76,6 @@
                             <span class="product-category-tag">
                                 <%= category.name %>
                             </span>
-
                         </div>
 
                         <div class="product-info">
@@ -94,42 +86,72 @@
                                 </p>
                             <% } %>
 
-                            <h3 class="product-title">
-                                <%= product.title %>
-                            </h3>
+                            <h3 class="product-title"><%= product.title %></h3>
 
                             <p class="product-description">
                                 <%= product.description || "Discover this quality sports product." %>
                             </p>
 
                             <% if (colorOption?.values?.some(color => color.exists)) { %>
+
                                 <div class="product-options">
                                     <h4>COLORS</h4>
+
                                     <div class="variant-list">
-                                        <% colorOption.values.forEach(color => { %>
-                                            <% if (color.exists) { %>
-                                                <span class="variant-option">
-                                                    <%= color.label %>
-                                                </span>
-                                            <% } %>
-                                        <% }); %>
+
+                                        <% colorOption.values.forEach(color => {
+                                            if (color.exists) {
+                                                const colorImage =
+                                                    cleanUrl(color.image_url) ||
+                                                    cleanUrl(color.image?.cleaned_url) ||
+                                                    cleanUrl(color.image?.url) ||
+                                                    cleanUrl(color.product_image) ||
+                                                    cleanUrl(color.imageUrl) ||
+                                                    cleanUrl(color.thumbnail_url);
+                                        %>
+
+                                            <button
+                                                type="button"
+                                                class="variant-option color-choice"
+                                                data-color="<%= color.label %>"
+                                                data-image="<%= colorImage %>"
+                                                aria-pressed="false"
+                                            >
+                                                <%= color.label %>
+                                            </button>
+
+                                        <% } }); %>
+
                                     </div>
                                 </div>
+
                             <% } %>
 
                             <% if (sizeOption?.values?.some(size => size.exists)) { %>
+
                                 <div class="product-options">
                                     <h4>SIZES</h4>
+
                                     <div class="variant-list">
-                                        <% sizeOption.values.forEach(size => { %>
-                                            <% if (size.exists) { %>
-                                                <span class="variant-option">
-                                                    <%= size.label %>
-                                                </span>
-                                            <% } %>
-                                        <% }); %>
+
+                                        <% sizeOption.values.forEach(size => {
+                                            if (size.exists) {
+                                        %>
+
+                                            <button
+                                                type="button"
+                                                class="variant-option size-choice"
+                                                data-size="<%= size.label %>"
+                                                aria-pressed="false"
+                                            >
+                                                <%= size.label %>
+                                            </button>
+
+                                        <% } }); %>
+
                                     </div>
                                 </div>
+
                             <% } %>
 
                             <div class="product-bottom">
@@ -147,7 +169,7 @@
                                 <% if (product.id && price && typeof price.price === "number") { %>
 
                                     <a
-                                        href="/api/channel3/product/<%= encodeURIComponent(product.id) %>"
+                                        href="<%= productUrl %>"
                                         class="product-view-btn"
                                     >
                                         VIEW PRODUCT →
@@ -155,27 +177,121 @@
 
                                 <% } else { %>
 
-                                    <span class="price-label">
-                                        CURRENTLY UNAVAILABLE
-                                    </span>
+                                    <span class="price-label">CURRENTLY UNAVAILABLE</span>
 
                                 <% } %>
 
                             </div>
-
                         </div>
                     </article>
 
                 <% }); %>
 
             </div>
-
         </div>
-
     <% }); %>
 
 </section>
 
+<script>
+document.querySelectorAll(".product-card").forEach(card => {
 
+    const image = card.querySelector(".product-main-image");
+    const viewLink = card.querySelector(".product-view-btn");
 
+    let selectedColor = null;
+    let selectedSize = null;
 
+    card.querySelectorAll(".color-choice").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            card.querySelectorAll(".color-choice").forEach(choice => {
+                choice.classList.remove("selected");
+                choice.setAttribute("aria-pressed", "false");
+            });
+
+            button.classList.add("selected");
+            button.setAttribute("aria-pressed", "true");
+
+            selectedColor = button.dataset.color;
+
+            const newImage = button.dataset.image || "";
+
+            if (image && newImage) {
+                image.src = newImage;
+                image.style.display = "block";
+            }
+        });
+
+    });
+
+    card.querySelectorAll(".size-choice").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            card.querySelectorAll(".size-choice").forEach(choice => {
+                choice.classList.remove("selected");
+                choice.setAttribute("aria-pressed", "false");
+            });
+
+            button.classList.add("selected");
+            button.setAttribute("aria-pressed", "true");
+
+            selectedSize = button.dataset.size;
+        });
+
+    });
+
+    if (viewLink) {
+
+        viewLink.addEventListener("click", function(event) {
+
+            event.preventDefault();
+
+            const url = new URL(this.href);
+
+            if (selectedColor !== null) {
+                url.searchParams.set("color", selectedColor);
+            }
+
+            if (selectedSize !== null) {
+                url.searchParams.set("size", selectedSize);
+            }
+
+            const selectedColorButton =
+                card.querySelector(".color-choice.selected");
+
+            if (selectedColorButton) {
+                url.searchParams.set(
+                    "colorImage",
+                    selectedColorButton.dataset.image || ""
+                );
+            }
+
+            window.location.href = url.toString();
+        });
+
+    }
+
+});
+</script>
+
+<style>
+.variant-option {
+    cursor: pointer;
+    border: 1px solid #ddd;
+    background: transparent;
+    color: inherit;
+    padding: 7px 12px;
+    margin: 3px;
+    transition: 0.2s ease;
+}
+
+.variant-option:hover,
+.variant-option.selected {
+    background: #111;
+    color: white;
+    border-color: #111;
+}
+</style>

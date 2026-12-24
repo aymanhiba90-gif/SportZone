@@ -57,6 +57,8 @@
                             <form action="/cart/decrease" method="POST">
                                 <input type="hidden" name="productId" value="<%= item.id || '' %>">
                                 <input type="hidden" name="productName" value="<%= item.name %>">
+                                <input type="hidden" name="color" value="<%= item.color || '' %>">
+                                <input type="hidden" name="size" value="<%= item.size || '' %>">
                                 <button type="submit">−</button>
                             </form>
 
@@ -65,6 +67,8 @@
                             <form action="/cart/increase" method="POST">
                                 <input type="hidden" name="productId" value="<%= item.id || '' %>">
                                 <input type="hidden" name="productName" value="<%= item.name %>">
+                                <input type="hidden" name="color" value="<%= item.color || '' %>">
+                                <input type="hidden" name="size" value="<%= item.size || '' %>">
                                 <button type="submit">+</button>
                             </form>
 
@@ -73,6 +77,8 @@
                         <form action="/cart/remove" method="POST">
                             <input type="hidden" name="productId" value="<%= item.id || '' %>">
                             <input type="hidden" name="productName" value="<%= item.name %>">
+                            <input type="hidden" name="color" value="<%= item.color || '' %>">
+                            <input type="hidden" name="size" value="<%= item.size || '' %>">
                             <button type="submit">REMOVE</button>
                         </form>
 
