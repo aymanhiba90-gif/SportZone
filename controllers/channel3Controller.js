@@ -18,7 +18,7 @@ const searches = {
     accessories: "sports accessories"
 };
 
-// Save products so the cart can find them
+// Save products so the cart and product page can find them
 const saveProducts = (products) => {
     (products || []).forEach(product => {
         if (product.id !== undefined && product.id !== null) {
@@ -37,7 +37,6 @@ const showProducts = async (req, res) => {
             return res.status(404).send("Category not found.");
         }
 
-        // Use cached category if it is still valid
         const cached = categoryCache.get(category);
 
         if (cached && Date.now() - cached.time < CACHE_DURATION) {
@@ -57,7 +56,7 @@ const showProducts = async (req, res) => {
             "https://api.trychannel3.com/v1/search",
             {
                 query: query,
-                limit: 5
+                limit: 10
             },
             {
                 headers: {
@@ -95,7 +94,6 @@ const showProducts = async (req, res) => {
 // Display all four categories
 const showAllProducts = async (req, res) => {
     try {
-        // Reuse cached products if available
         if (
             allProductsCache &&
             Date.now() - allProductsCacheTime < CACHE_DURATION
@@ -122,7 +120,7 @@ const showAllProducts = async (req, res) => {
                     "https://api.trychannel3.com/v1/search",
                     {
                         query: query,
-                        limit: 5
+                        limit: 10
                     },
                     {
                         headers: {
@@ -151,11 +149,9 @@ const showAllProducts = async (req, res) => {
             })
         );
 
-        // Save all categories for 5 minutes
         allProductsCache = results;
         allProductsCacheTime = Date.now();
 
-        // Also save each category in its own cache
         results.forEach(category => {
             categoryCache.set(category.name, {
                 products: category.products,
@@ -178,6 +174,28 @@ const showAllProducts = async (req, res) => {
     }
 };
 
+// Display one product's details
+const showProductDetails = (req, res) => {
+    try {
+        const product = getChannel3Product(req.params.id);
+
+        if (!product) {
+            return res.status(404).send(
+                "Product not found. Please return to the Shop and try again."
+            );
+        }
+
+        res.render("productDetails", {
+            title: "SportZone - " + product.title,
+            product: product
+        });
+
+    } catch (error) {
+        console.error("Product details error:", error.message);
+        res.status(500).send("Could not display product details.");
+    }
+};
+
 // Find a saved Channel3 product by ID
 const getChannel3Product = (productId) => {
     return channel3Products.get(String(productId));
@@ -186,6 +204,7 @@ const getChannel3Product = (productId) => {
 module.exports = {
     showProducts,
     showAllProducts,
+    showProductDetails,
     getChannel3Product
 };
 

@@ -1,3 +1,4 @@
+
 const channel3Controller = require("./channel3Controller");
 
 const products = [
@@ -33,6 +34,7 @@ const products = [
 
 const showCart = (req, res) => {
     const cart = req.session.cart || [];
+
     const total = cart.reduce(
         (sum, item) => sum + item.price * item.quantity,
         0
@@ -48,6 +50,9 @@ const showCart = (req, res) => {
 const addToCart = (req, res) => {
     const productName = req.body.productName;
     const productId = req.body.productId;
+    const color = req.body.color || "";
+    const size = req.body.size || "";
+
     let product;
 
     if (productId) {
@@ -62,6 +67,11 @@ const addToCart = (req, res) => {
                 return res.status(400).send("Product price is unavailable.");
             }
 
+            const firstImage = channel3Product.images?.[0];
+            const image = typeof firstImage === "string"
+                ? firstImage
+                : firstImage?.cleaned_url || firstImage?.url || "";
+
             product = {
                 id: channel3Product.id,
                 name: channel3Product.title,
@@ -69,7 +79,9 @@ const addToCart = (req, res) => {
                 price: priceInfo.price,
                 currency: priceInfo.currency || "USD",
                 description: channel3Product.description || "",
-                image: channel3Product.images?.[0]?.url || ""
+                image,
+                color,
+                size
             };
         }
     } else {
@@ -87,9 +99,11 @@ const addToCart = (req, res) => {
     }
 
     const existingProduct = req.session.cart.find(item =>
-        product.id
+        (product.id
             ? String(item.id) === String(product.id)
-            : item.name === product.name
+            : item.name === product.name) &&
+        (item.color || "") === color &&
+        (item.size || "") === size
     );
 
     if (existingProduct) {
@@ -164,3 +178,4 @@ module.exports = {
     increaseQuantity,
     decreaseQuantity
 };
+

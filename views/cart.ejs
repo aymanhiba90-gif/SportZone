@@ -38,6 +38,14 @@
 
                         <h2><%= item.name %></h2>
 
+                        <% if (item.color) { %>
+                            <p>Color: <%= item.color %></p>
+                        <% } %>
+
+                        <% if (item.size) { %>
+                            <p>Size: <%= item.size %></p>
+                        <% } %>
+
                         <p>
                             Price:
                             <%= item.currency || "USD" %>
@@ -47,57 +55,25 @@
                         <div class="quantity-controls">
 
                             <form action="/cart/decrease" method="POST">
-                                <input
-                                    type="hidden"
-                                    name="productId"
-                                    value="<%= item.id || '' %>"
-                                >
-
-                                <input
-                                    type="hidden"
-                                    name="productName"
-                                    value="<%= item.name %>"
-                                >
-
+                                <input type="hidden" name="productId" value="<%= item.id || '' %>">
+                                <input type="hidden" name="productName" value="<%= item.name %>">
                                 <button type="submit">−</button>
                             </form>
 
                             <span>Quantity: <%= item.quantity %></span>
 
                             <form action="/cart/increase" method="POST">
-                                <input
-                                    type="hidden"
-                                    name="productId"
-                                    value="<%= item.id || '' %>"
-                                >
-
-                                <input
-                                    type="hidden"
-                                    name="productName"
-                                    value="<%= item.name %>"
-                                >
-
+                                <input type="hidden" name="productId" value="<%= item.id || '' %>">
+                                <input type="hidden" name="productName" value="<%= item.name %>">
                                 <button type="submit">+</button>
                             </form>
 
                         </div>
 
                         <form action="/cart/remove" method="POST">
-
-                            <input
-                                type="hidden"
-                                name="productId"
-                                value="<%= item.id || '' %>"
-                            >
-
-                            <input
-                                type="hidden"
-                                name="productName"
-                                value="<%= item.name %>"
-                            >
-
+                            <input type="hidden" name="productId" value="<%= item.id || '' %>">
+                            <input type="hidden" name="productName" value="<%= item.name %>">
                             <button type="submit">REMOVE</button>
-
                         </form>
 
                     </div>
@@ -127,3 +103,4 @@
     <% } %>
 
 </section>
+

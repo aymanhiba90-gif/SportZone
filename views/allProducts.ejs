@@ -40,7 +40,6 @@
                         option.name?.toLowerCase() === "size"
                     );
 
-                    // Find a usable image URL, including URLs inside Markdown
                     const imageUrl = product.images?.map(img => {
                         const candidate = typeof img === "string"
                             ? img
@@ -146,24 +145,20 @@
                                 <% } %>
 
                                 <% if (product.id && price && typeof price.price === "number") { %>
-                                    <form action="/cart/add" method="POST">
-                                        <input
-                                            type="hidden"
-                                            name="productId"
-                                            value="<%= product.id %>"
-                                        >
 
-                                        <button
-                                            type="submit"
-                                            class="product-view-btn"
-                                        >
-                                            ADD TO CART →
-                                        </button>
-                                    </form>
+                                    <a
+                                        href="/api/channel3/product/<%= encodeURIComponent(product.id) %>"
+                                        class="product-view-btn"
+                                    >
+                                        VIEW PRODUCT →
+                                    </a>
+
                                 <% } else { %>
+
                                     <span class="price-label">
                                         CURRENTLY UNAVAILABLE
                                     </span>
+
                                 <% } %>
 
                             </div>
@@ -180,6 +175,7 @@
     <% }); %>
 
 </section>
+
 
 
 
