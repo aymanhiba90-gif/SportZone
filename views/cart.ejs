@@ -1,0 +1,129 @@
+
+<section class="cart-section">
+
+    <div class="cart-header">
+        <p>SPORTZONE</p>
+        <h1>MY SHOPPING CART</h1>
+        <h3>Review your selected products.</h3>
+    </div>
+
+    <% if (cart.length === 0) { %>
+
+        <div class="empty-cart">
+            <h2>Your cart is empty!</h2>
+            <p>You haven't added any products yet.</p>
+            <a href="/api/channel3/all">CONTINUE SHOPPING</a>
+        </div>
+
+    <% } else { %>
+
+        <div class="cart-items">
+
+            <% cart.forEach(item => { %>
+
+                <div class="cart-item">
+
+                    <% if (item.image) { %>
+                        <img
+                            src="<%= item.image %>"
+                            alt="<%= item.name %>"
+                        >
+                    <% } else { %>
+                        <div class="product-no-image">
+                            SPORTZONE
+                        </div>
+                    <% } %>
+
+                    <div>
+
+                        <h2><%= item.name %></h2>
+
+                        <p>
+                            Price:
+                            <%= item.currency || "USD" %>
+                            <%= Number(item.price).toFixed(2) %>
+                        </p>
+
+                        <div class="quantity-controls">
+
+                            <form action="/cart/decrease" method="POST">
+                                <input
+                                    type="hidden"
+                                    name="productId"
+                                    value="<%= item.id || '' %>"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="productName"
+                                    value="<%= item.name %>"
+                                >
+
+                                <button type="submit">−</button>
+                            </form>
+
+                            <span>Quantity: <%= item.quantity %></span>
+
+                            <form action="/cart/increase" method="POST">
+                                <input
+                                    type="hidden"
+                                    name="productId"
+                                    value="<%= item.id || '' %>"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="productName"
+                                    value="<%= item.name %>"
+                                >
+
+                                <button type="submit">+</button>
+                            </form>
+
+                        </div>
+
+                        <form action="/cart/remove" method="POST">
+
+                            <input
+                                type="hidden"
+                                name="productId"
+                                value="<%= item.id || '' %>"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="productName"
+                                value="<%= item.name %>"
+                            >
+
+                            <button type="submit">REMOVE</button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            <% }); %>
+
+        </div>
+
+        <div class="cart-total">
+
+            <h2>
+                Total:
+                <%= cart[0].currency || "USD" %>
+                <%= total.toFixed(2) %>
+            </h2>
+
+            <a href="/checkout" class="checkout-btn">
+                PROCEED TO CHECKOUT →
+            </a>
+
+            <a href="/api/channel3/all">CONTINUE SHOPPING</a>
+
+        </div>
+
+    <% } %>
+
+</section>

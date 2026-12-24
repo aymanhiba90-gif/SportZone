@@ -1,0 +1,48 @@
+
+<section class="products-section">
+
+    <div class="products-header">
+        <p>SPORTZONE COLLECTION</p>
+        <h1>OUR PRODUCTS</h1>
+        <h3>Find everything you need for your sport.</h3>
+    </div>
+
+    <div class="products-container">
+
+        <% products.forEach(product => { %>
+
+            <div class="product-card">
+
+                <div class="product-image">
+                    <img src="<%= product.image %>" alt="<%= product.name %>">
+                </div>
+
+                <div class="product-info">
+                    <p class="product-category">
+                        <%= product.category %>
+                    </p>
+
+                    <h2><%= product.name %></h2>
+
+                    <p><%= product.description %></p>
+
+                    <h3>$<%= product.price.toFixed(2) %></h3>
+
+                    <form action="/cart/add" method="POST">
+    <input
+        type="hidden"
+        name="productName"
+        value="<%= product.name %>"
+    >
+
+    <button type="submit">ADD TO CART</button>
+</form>
+                </div>
+
+            </div>
+
+        <% }); %>
+
+    </div>
+
+</section>

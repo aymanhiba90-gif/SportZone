@@ -1,0 +1,185 @@
+
+<section class="products-section">
+
+    <div class="products-header">
+        <p class="header-label">SPORTZONE COLLECTION</p>
+        <h1>GEAR UP FOR GREATNESS.</h1>
+        <p class="header-description">
+            Discover premium sports products for every move, every game and every goal.
+        </p>
+    </div>
+
+    <% categories.forEach(category => { %>
+
+        <div class="category-section">
+
+            <div class="category-heading">
+                <div>
+                    <p class="category-eyebrow">EXPLORE THE COLLECTION</p>
+                    <h2 class="category-title">
+                        <%= category.name.toUpperCase() %>
+                    </h2>
+                </div>
+                <span class="category-count">
+                    <%= category.products.length %> PRODUCTS
+                </span>
+            </div>
+
+            <div class="products-container">
+
+                <% category.products.forEach(product => {
+                    const offer = product.offers?.[0];
+                    const price = offer?.price;
+                    const variantOptions = product.variants?.options || [];
+
+                    const colorOption = variantOptions.find(option =>
+                        option.name?.toLowerCase() === "color"
+                    );
+
+                    const sizeOption = variantOptions.find(option =>
+                        option.name?.toLowerCase() === "size"
+                    );
+
+                    // Find a usable image URL, including URLs inside Markdown
+                    const imageUrl = product.images?.map(img => {
+                        const candidate = typeof img === "string"
+                            ? img
+                            : img?.cleaned_url || img?.url;
+
+                        if (typeof candidate !== "string") {
+                            return null;
+                        }
+
+                        const markdownMatch = candidate.match(
+                            /\]\((https?:\/\/[^)\s]+)\)/i
+                        );
+
+                        const directMatch = candidate.match(
+                            /^https?:\/\/\S+/i
+                        );
+
+                        return markdownMatch?.[1] || directMatch?.[0] || null;
+
+                    }).find(Boolean);
+                %>
+
+                    <article class="product-card">
+
+                        <div class="product-image-wrapper">
+
+                            <% if (imageUrl) { %>
+                                <img
+                                    class="product-main-image"
+                                    src="<%= imageUrl %>"
+                                    alt="<%= product.title %>"
+                                    loading="eager"
+                                    onerror="this.style.display='none';"
+                                >
+                            <% } else { %>
+                                <div class="product-no-image">
+                                    <span>SPORTZONE</span>
+                                </div>
+                            <% } %>
+
+                            <span class="product-category-tag">
+                                <%= category.name %>
+                            </span>
+
+                        </div>
+
+                        <div class="product-info">
+
+                            <% if (product.brands?.length > 0) { %>
+                                <p class="product-brand">
+                                    <%= product.brands[0].name %>
+                                </p>
+                            <% } %>
+
+                            <h3 class="product-title">
+                                <%= product.title %>
+                            </h3>
+
+                            <p class="product-description">
+                                <%= product.description || "Discover this quality sports product." %>
+                            </p>
+
+                            <% if (colorOption?.values?.some(color => color.exists)) { %>
+                                <div class="product-options">
+                                    <h4>COLORS</h4>
+                                    <div class="variant-list">
+                                        <% colorOption.values.forEach(color => { %>
+                                            <% if (color.exists) { %>
+                                                <span class="variant-option">
+                                                    <%= color.label %>
+                                                </span>
+                                            <% } %>
+                                        <% }); %>
+                                    </div>
+                                </div>
+                            <% } %>
+
+                            <% if (sizeOption?.values?.some(size => size.exists)) { %>
+                                <div class="product-options">
+                                    <h4>SIZES</h4>
+                                    <div class="variant-list">
+                                        <% sizeOption.values.forEach(size => { %>
+                                            <% if (size.exists) { %>
+                                                <span class="variant-option">
+                                                    <%= size.label %>
+                                                </span>
+                                            <% } %>
+                                        <% }); %>
+                                    </div>
+                                </div>
+                            <% } %>
+
+                            <div class="product-bottom">
+
+                                <% if (price) { %>
+                                    <div class="product-pricing">
+                                        <span class="price-label">PRICE</span>
+                                        <h3>
+                                            <%= price.currency %>
+                                            <%= Number(price.price).toFixed(2) %>
+                                        </h3>
+                                    </div>
+                                <% } %>
+
+                                <% if (product.id && price && typeof price.price === "number") { %>
+                                    <form action="/cart/add" method="POST">
+                                        <input
+                                            type="hidden"
+                                            name="productId"
+                                            value="<%= product.id %>"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="product-view-btn"
+                                        >
+                                            ADD TO CART →
+                                        </button>
+                                    </form>
+                                <% } else { %>
+                                    <span class="price-label">
+                                        CURRENTLY UNAVAILABLE
+                                    </span>
+                                <% } %>
+
+                            </div>
+
+                        </div>
+                    </article>
+
+                <% }); %>
+
+            </div>
+
+        </div>
+
+    <% }); %>
+
+</section>
+
+
+

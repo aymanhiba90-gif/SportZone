@@ -1,0 +1,183 @@
+
+<section class="products-section">
+
+    <div class="products-header">
+        <p>SPORTZONE COLLECTION</p>
+        <h1>OUR SPORTS PRODUCTS</h1>
+        <h3>Discover products for your performance.</h3>
+    </div>
+
+    <div class="products-container">
+
+    <% products.forEach(product => {
+        const offer = product.offers?.[0];
+        const price = offer?.price;
+
+        const variantOptions = product.variants?.options || [];
+
+        const colorOption = variantOptions.find(option =>
+            option.name?.toLowerCase() === "color"
+        );
+
+        const sizeOption = variantOptions.find(option =>
+            option.name?.toLowerCase() === "size"
+        );
+
+        const features = product.structured_attributes || {};
+    %>
+
+        <div class="product-card">
+
+            <!-- PRODUCT IMAGES -->
+            <% if (product.images && product.images.length > 0) { %>
+                <div class="product-gallery">
+                    <% product.images.forEach(img => { %>
+                        <img
+                            src="<%= img.cleaned_url || img.url %>"
+                            alt="<%= img.alt_text || product.title %>"
+                        >
+                    <% }); %>
+                </div>
+            <% } %>
+
+            <!-- BRAND -->
+            <% if (product.brands && product.brands.length > 0) { %>
+                <p class="product-brand">
+                    <%= product.brands[0].name %>
+                </p>
+            <% } %>
+
+            <!-- PRODUCT TITLE -->
+            <h2><%= product.title %></h2>
+
+            <!-- AVAILABILITY -->
+            <% if (offer?.availability) { %>
+                <p class="product-availability">
+                    <span><%= offer.availability %></span>
+                </p>
+            <% } %>
+
+            <!-- CATEGORY -->
+            <p><%= product.category?.title || "Sports Product" %></p>
+
+            <!-- DESCRIPTION -->
+            <div class="product-description">
+                <p>
+                    <%= product.description || "Discover this quality sports product." %>
+                </p>
+            </div>
+
+            <!-- COLORS -->
+            <% if (colorOption?.values?.length > 0) { %>
+                <div class="product-options">
+                    <h4>Available Colors:</h4>
+
+                    <div class="variant-list">
+                        <% colorOption.values.forEach(color => { %>
+                            <% if (color.exists) { %>
+                                <span class="variant-option">
+                                    <% if (color.thumbnail_url) { %>
+                                        <img
+                                            src="<%= color.thumbnail_url %>"
+                                            alt="<%= color.label %>"
+                                            class="color-thumbnail"
+                                        >
+                                    <% } %>
+
+                                    <%= color.label %>
+                                </span>
+                            <% } %>
+                        <% }); %>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- SIZES -->
+            <% if (sizeOption?.values?.length > 0) { %>
+                <div class="product-options">
+                    <h4>Available Sizes:</h4>
+
+                    <div class="variant-list">
+                        <% sizeOption.values.forEach(size => { %>
+                            <% if (size.exists) { %>
+                                <span class="variant-option">
+                                    <%= size.label %>
+                                </span>
+                            <% } %>
+                        <% }); %>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- PRODUCT FEATURES -->
+            <% if (Object.keys(features).length > 0) { %>
+                <div class="product-features">
+                    <h4>Product Features:</h4>
+
+                    <ul>
+                        <% Object.entries(features).slice(0, 5).forEach(([key, values]) => { %>
+                            <% values.forEach(value => { %>
+                                <li><%= value %></li>
+                            <% }); %>
+                        <% }); %>
+                    </ul>
+                </div>
+            <% } %>
+
+            <!-- PRICE -->
+            <% if (price) { %>
+                <div class="product-pricing">
+                    <h3>
+                        <%= price.currency %>
+                        <%= Number(price.price).toFixed(2) %>
+                    </h3>
+
+                    <% if (
+                        price.compare_at_price &&
+                        Number(price.compare_at_price) > Number(price.price)
+                    ) { %>
+
+                        <p class="old-price">
+                            Was: <%= price.currency %>
+                            <%= Number(price.compare_at_price).toFixed(2) %>
+                        </p>
+
+                        <span class="discount-label">SPECIAL PRICE</span>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <!-- ADD TO CART -->
+            <% if (product.id && price && typeof price.price === "number") { %>
+                <form action="/cart/add" method="POST">
+                    <input
+                        type="hidden"
+                        name="productId"
+                        value="<%= product.id %>"
+                    >
+
+                    <button
+                        type="submit"
+                        class="product-view-btn"
+                    >
+                        ADD TO CART →
+                    </button>
+                </form>
+            <% } else { %>
+                <p class="product-availability">
+                    Currently unavailable
+                </p>
+            <% } %>
+
+        </div>
+
+    <% }); %>
+
+    </div>
+</section>
+
+       
+     
+
+
+

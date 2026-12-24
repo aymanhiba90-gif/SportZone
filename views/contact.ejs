@@ -1,0 +1,58 @@
+
+<section class="contact-section">
+
+    <div class="contact-header">
+        <p>GET IN TOUCH</p>
+        <h1>CONTACT US</h1>
+        <h3>We would love to hear from you!</h3>
+    </div>
+
+    <div class="contact-container">
+        <% if (success) { %>
+    <div class="success-message">
+        Your message has been submitted successfully!
+    </div>
+<% } %>
+
+        <form action="/contact" method="POST">
+
+            <div class="form-group">
+                <label for="name">Your Name</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Enter your name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Your Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="message">Your Message</label>
+                <textarea
+                    id="message"
+                    name="message"
+                    rows="6"
+                    placeholder="Write your message here..."
+                    required
+                ></textarea>
+            </div>
+
+            <button type="submit">SEND MESSAGE</button>
+
+        </form>
+
+    </div>
+
+</section>
