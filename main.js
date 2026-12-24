@@ -56,6 +56,8 @@ app.use("/about", aboutRoutes);
 const checkoutRoutes = require("./routes/checkoutRoutes");
 const channel3Routes = require("./routes/channel3Routes");
 app.use("/checkout", checkoutRoutes);
+const orderRoutes = require("./routes/orderRoutes");
+app.use("/orders", orderRoutes);
 app.use("/api/channel3", channel3Routes);
 
 
